@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Airdrop Checklist — your airdrop tasks, on-chain</title>
 <!-- GnoConnect: tell Gno wallets (Adena, Gnoweb) which chain and realm this page talks to.
-     The REALM_PATH below is filled in after the realm is deployed to the Onyx testnet. -->
+     Realm deployed live on the Onyx testnet (tx rIe8GEicDPa0kEpAcNj6fCbrU29KkiF3cCK4fvemvMU=, height 1715603). -->
 <meta name="gnoconnect:rpc" content="https://rpc.onyx.testnets.gno.land:443">
 <meta name="gnoconnect:chainid" content="onyx-1">
 <style>
@@ -52,9 +52,9 @@
 <pre id="status"></pre>
 
 <script>
-// ---- config: filled in after deploy (see README) ----
+// ---- config: realm deployed live on Onyx testnet ----
 const RPC = "https://rpc.onyx.testnets.gno.land:443";
-const REALM_PATH = "gno.land/r/REPLACE_WITH_DEPLOYER_G1_ADDRESS/airdrop-checklist";
+const REALM_PATH = "gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist";
 // ------------------------------------------------------
 
 document.getElementById("realmpath").textContent = REALM_PATH;

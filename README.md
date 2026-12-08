@@ -16,11 +16,12 @@ Built for the **Gnome Tavern Hackathon** (Gno.land × DoraHacks, Nov–Dec 2026)
 
 ## Live deployment
 
-- **Realm (Onyx testnet):** `gno.land/r/REPLACE_WITH_DEPLOYER_G1_ADDRESS/airdrop-checklist`
-- **Open it in your browser:** https://onyx.testnets.gno.land/r/REPLACE_WITH_DEPLOYER_G1_ADDRESS/airdrop-checklist (Content / Source / Actions tabs)
+- **Realm (Onyx testnet):** `gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist`
+- **Open it in your browser:** https://onyx.testnets.gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist (Content / Source / Actions tabs)
 - **Frontend:** [`frontend/index.html`](frontend/index.html) — open it from any static host; it reads the chain directly, no backend.
+- **Deploy tx:** `rIe8GEicDPa0kEpAcNj6fCbrU29KkiF3cCK4fvemvMU=` at height 1715603 (8 Dec 2026). Verified live: `Render` shows the checklist summary, `Stats()` returns `1|2|1` (1 user, 2 tasks, 1 done), `GetTasks` returns the live list.
 
-> Status: realm code is written and tested locally. Testnet deployment is in progress — the links above go live once the realm is deployed (before 18 Dec 2026).
+> Status: **deployed and live on the Onyx testnet** — the links above work now.
 
 ## How to use it
 
@@ -33,18 +34,18 @@ Built for the **Gnome Tavern Hackathon** (Gno.land × DoraHacks, Nov–Dec 2026)
 ```bash
 # Read your list (free, no key needed)
 gnokey query vm/qeval \
-  -data 'gno.land/r/<your-g1-address>/airdrop-checklist.GetTasks("g1…")' \
+  -data 'gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist.GetTasks("g1…")' \
   -remote https://rpc.onyx.testnets.gno.land:443
 
 # Add a task (replace <key-name> with your gnokey key)
-gnokey maketx call -pkgpath "gno.land/r/<your-g1-address>/airdrop-checklist" \
+gnokey maketx call -pkgpath "gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist" \
   -func "AddTask" -args "Claim the testnet faucet" \
-  -gas-fee 2000ugnot -gas-wanted 2000000 \
+  -gas-fee 4000ugnot -gas-wanted 4000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <key-name>
 
 # Tick a task off / delete it
-gnokey maketx call -pkgpath "gno.land/r/<your-g1-address>/airdrop-checklist" \
-  -func "ToggleTask" -args 1 -gas-fee 2000ugnot -gas-wanted 2000000 \
+gnokey maketx call -pkgpath "gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdropchecklist" \
+  -func "ToggleTask" -args 1 -gas-fee 4000ugnot -gas-wanted 4000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <key-name>
 ```
 
@@ -78,10 +79,15 @@ gnodev .         # local devnet + hot reload, gnoweb at http://localhost:8888
 To deploy your own copy on the Onyx testnet:
 ```bash
 gnokey add <key-name>              # fresh key, then fund it at https://faucet.gno.land
-gno mod init gno.land/r/<your-g1-address>/airdrop-checklist
-gnokey maketx addpkg -pkgpath "gno.land/r/<your-g1-address>/airdrop-checklist" \
-  -pkgdir . -gas-fee 5000ugnot -gas-wanted 5000000 \
+gno mod init gno.land/r/<your-g1-address>/airdropchecklist
+gnokey maketx addpkg -pkgpath "gno.land/r/<your-g1-address>/airdropchecklist" \
+  -pkgdir . -gas-fee 10000ugnot -gas-wanted 10000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <key-name>
+# Note: on Onyx, a new package starts "inert" and is enabled by the chain's
+# automatic package approver (usually within minutes). Check status with:
+#   gnokey query vm/qpkgmeta_json -data "gno.land/r/<your-g1-address>/airdropchecklist" -remote https://rpc.onyx.testnets.gno.land:443
+# Note: the package name must match the last path element, and calls need
+# gas-wanted 4000000 / gas-fee 4000ugnot (2,000,000 is not enough for AddTask).
 ```
 
 ## Project layout
