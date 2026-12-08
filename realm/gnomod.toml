@@ -1,2 +1,25 @@
-module = "gno.land/r/REPLACE_WITH_DEPLOYER_G1_ADDRESS/airdrop-checklist"
+module = "gno.land/r/g13jhug43r30uawf2c5q4vne2p78y9jrf95dvz35/airdrop-checklist"
 gno = "0.9"
+
+# LOCAL TESTING ONLY: the test-only packages (testutils/uassert/ufmt/diff)
+# are resolved from the local official clone because this VM's egress proxy
+# blocks the gno toolchain's chain-RPC fetcher (TLS handshake failure).
+# These replace directives MUST be removed before `gnokey maketx addpkg`:
+# a module with replace directives cannot be added to the chain.
+# The deployed realm code itself imports only stdlib, so removing them
+# changes nothing about the deployed package.
+[[replace]]
+old = "gno.land/p/nt/testutils/v0"
+new = "/home/hatch/workspace/tools/gno/examples/gno.land/p/nt/testutils/v0"
+
+[[replace]]
+old = "gno.land/p/nt/uassert/v0"
+new = "/home/hatch/workspace/tools/gno/examples/gno.land/p/nt/uassert/v0"
+
+[[replace]]
+old = "gno.land/p/nt/ufmt/v0"
+new = "/home/hatch/workspace/tools/gno/examples/gno.land/p/nt/ufmt/v0"
+
+[[replace]]
+old = "gno.land/p/onbloc/diff/v0"
+new = "/home/hatch/workspace/tools/gno/examples/gno.land/p/onbloc/diff/v0"

@@ -75,7 +75,10 @@ func AddTask(cur realm, title string) int {
 	caller := cur.Previous().Address()
 	id := myNextID(caller)
 	key := caller.String()
-	tasks[key] = append(myList(caller), Task{ID: id, Title: title})
+	// NB: call myList first — it initializes the tasks map. Assigning to
+	// tasks[key] before that would capture the nil map and panic.
+	list := myList(caller)
+	tasks[key] = append(list, Task{ID: id, Title: title})
 	return id
 }
 
