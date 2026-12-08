@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airdrop Checklist — your airdrop tasks, on-chain</title>
+<!-- GnoConnect: tell Gno wallets (Adena, Gnoweb) which chain and realm this page talks to.
+     The REALM_PATH below is filled in after the realm is deployed to the Onyx testnet. -->
+<meta name="gnoconnect:rpc" content="https://rpc.onyx.testnets.gno.land:443">
+<meta name="gnoconnect:chainid" content="onyx-1">
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.5rem; }
+  .sub { color: #555; }
+  input[type=text] { width: 100%; padding: .6rem; font-size: 1rem; box-sizing: border-box; }
+  button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+  .task { display: flex; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid #eee; }
+  .task .title { flex: 1; }
+  .task.done .title { text-decoration: line-through; color: #888; }
+  .row { display: flex; gap: .5rem; margin: 1rem 0; }
+  .row input { flex: 1; }
+  #status { color: #555; font-size: .9rem; white-space: pre-wrap; }
+  .hint { font-size: .85rem; color: #666; }
+  code { background: #f3f3f3; padding: .1rem .3rem; }
+</style>
+</head>
+<body>
+<h1>✅ Airdrop Checklist</h1>
+<p class="sub">Your airdrop tasks, saved on-chain on Gno.land (Onyx testnet). No account, no email — just your address.</p>
+
+<label for="addr"><strong>Your Gno address</strong> (starts with <code>g1…</code>)</label>
+<div class="row">
+  <input id="addr" type="text" placeholder="g1..." autocomplete="off">
+  <button id="load">Load my list</button>
+</div>
+<p class="hint">Reads are free and need no wallet. To change your list you sign with your wallet — see below.</p>
+
+<h2>My tasks</h2>
+<div id="progress"></div>
+<div id="tasks"><p class="hint">Enter your address and press “Load my list”.</p></div>
+
+<h2>Add a task</h2>
+<div class="row">
+  <input id="newtitle" type="text" placeholder="e.g. Claim the testnet faucet" maxlength="140">
+  <button id="add">Add task</button>
+</div>
+<p class="hint">Adding a task is an on-chain transaction. It opens your wallet (Adena) or the realm page on Gnoweb, where you sign it. Nothing here ever asks for your seed phrase.</p>
+
+<h2>How it works</h2>
+<p class="hint">Realm: <code id="realmpath"></code> · <a id="gnoweb" href="#" target="_blank" rel="noopener">Open the realm on Gnoweb</a> (view source, call functions, see it live on-chain).</p>
+<p class="hint">Prefer the command line? <code id="cmd"></code></p>
+<pre id="status"></pre>
+
+<script>
+// ---- config: filled in after deploy (see README) ----
+const RPC = "https://rpc.onyx.testnets.gno.land:443";
+const REALM_PATH = "gno.land/r/REPLACE_WITH_DEPLOYER_G1_ADDRESS/airdrop-checklist";
+// ------------------------------------------------------
+
+document.getElementById("realmpath").textContent = REALM_PATH;
+document.getElementById("gnoweb").href = "https://onyx.testnets.gno.land/r/" + REALM_PATH.slice("gno.land/r/".length);
+document.getElementById("cmd").textContent = "gnokey query vm/qrender -data \"" + REALM_PATH + ":\" -remote " + RPC;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status");
+function setStatus(t) { statusEl.textContent = t; }
+
+// base64-encode a UTF-8 string (Tendermint abci_query wants base64 data)
+function b64(str) { return btoa(String.fromCharCode(...new TextEncoder().encode(str))); }
+
+async function abciQuery(path, data) {
+  const res = await fetch(RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: b64(data) } }),
+  });
+  const json = await res.json();
+  const resp = json.result && json.result.response;
+  if (!resp) throw new Error("bad RPC response: " + JSON.stringify(json).slice(0, 200));
+  const raw = resp.ResponseBase && resp.ResponseBase.Data;
+  if (!raw) throw new Error("empty response (log: " + (resp.Log || "") + ")");
+  return atob(raw);
+}
+
+// qeval returns Go-syntax values, e.g. ("line1\nline2" string) — unwrap to a plain string.
+function unwrapQevalString(text) {
+  const m = text.match(/^\("((?:[^"\\]|\\.)*)" string\)$/s);
+  if (!m) return text;
+  try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1]; }
+}
+
+// Realm returns one task per line:  id|title|done   (done is 0 or 1)
+function parseTasks(text) {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [id, title, done] = l.split("|");
+    return { id: parseInt(id, 10), title: (title || "").replace(/\\\|/g, "|"), done: done === "1" };
+  });
+}
+
+function renderTasks(tasks) {
+  const box = $("tasks");
+  box.innerHTML = "";
+  const done = tasks.filter((t) => t.done).length;
+  $("progress").innerHTML = tasks.length
+    ? "<p><strong>" + done + " of " + tasks.length + " done</strong></p>"
+    : "<p>No tasks yet — add your first one below.</p>";
+  if (!tasks.length) return;
+  tasks.forEach((t) => {
+    const row = document.createElement("div");
+    row.className = "task" + (t.done ? " done" : "");
+    const title = document.createElement("span");
+    title.className = "title";
+    title.textContent = t.title;
+    const toggle = document.createElement("button");
+    toggle.textContent = t.done ? "Undo" : "Done";
+    toggle.onclick = () => openTx("ToggleTask", [String(t.id)]);
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.onclick = () => { if (confirm("Delete this task?")) openTx("DeleteTask", [String(t.id)]); };
+    row.append(title, toggle, del);
+    box.appendChild(row);
+  });
+}
+
+async function loadTasks() {
+  const addr = $("addr").value.trim();
+  if (!addr.startsWith("g1")) { setStatus("Please enter a valid g1… address."); return; }
+  setStatus("Loading your list from the chain…");
+  try {
+    const out = await abciQuery("vm/qeval", REALM_PATH + '.GetTasks("' + addr + '")');
+    renderTasks(parseTasks(unwrapQevalString(out)));
+    setStatus("Loaded from " + REALM_PATH);
+  } catch (e) {
+    setStatus("Could not load: " + e.message);
+  }
+}
+
+// Write path: GnoConnect transaction link — the wallet (Adena / Gnoweb) picks it up,
+// shows the call, and the user signs it there. This page never sees a private key.
+function openTx(func, args) {
+  const rel = REALM_PATH.slice("gno.land/r/".length);
+  const q = args.map((a, i) => "arg" + (i + 1) + "=" + encodeURIComponent(a)).join("&");
+  const url = "https://onyx.testnets.gno.land/r/" + rel + "$help&func=" + func + (q ? "&" + q : "");
+  window.open(url, "_blank", "noopener");
+  setStatus("Opened the transaction in Gnoweb — sign it in your wallet, then press “Load my list” again to see the change.");
+}
+
+$("load").onclick = loadTasks;
+$("addr").addEventListener("keydown", (e) => { if (e.key === "Enter") loadTasks(); });
+$("add").onclick = () => {
+  const title = $("newtitle").value.trim();
+  if (!title) { setStatus("Type a task first."); return; }
+  openTx("AddTask", [title]);
+};
+</script>
+</body>
+</html>
